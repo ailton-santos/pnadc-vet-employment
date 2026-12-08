@@ -1,0 +1,96 @@
+# Central configuration for pnadc-vet-employment.
+# All file paths, population filters, IBGE variable codes, and modeling hyperparameters
+# live here to ensure full reproducibility without hardcoding values inside scripts.
+
+random_seed: 42
+
+logging:
+  level: "INFO"
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  subset_parquet: "data/processed/pnadc_2025_q2_subset.parquet"
+  clean_parquet: "data/processed/pnadc_2025_q2_clean.parquet"
+  figures_dir: "results/figures"
+  tables_dir: "results/tables"
+  data_zip: "data/raw/PNADC_2025_trimestre2_20260619.zip"
+  dictionary_xls: "data/raw/dicionario_PNADC_microdados_trimestre2_20260619.xls"
+  layout_txt: "data/raw/input_PNADC_trimestre2_20260619.txt"
+  deflator_xls: "data/raw/deflator_PNADC_2025_trimestre2.xls"
+
+download:
+  base_url: "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Anual/Microdados/Trimestre/Trimestre_2/"
+  files:
+    - remote_path: "Dados/PNADC_2025_trimestre2_20260619.zip"
+      local_path: "data/raw/PNADC_2025_trimestre2_20260619.zip"
+    - remote_path: "Documentacao/dicionario_PNADC_microdados_trimestre2_20260619.xls"
+      local_path: "data/raw/dicionario_PNADC_microdados_trimestre2_20260619.xls"
+    - remote_path: "Documentacao/input_PNADC_trimestre2_20260619.txt"
+      local_path: "data/raw/input_PNADC_trimestre2_20260619.txt"
+    - remote_path: "Documentacao/deflator_PNADC_2025_trimestre2.xls"
+      local_path: "data/raw/deflator_PNADC_2025_trimestre2.xls"
+
+reading:
+  chunksize: 100000
+  encoding: "latin-1"
+
+population_filter:
+  # Set uf_code to "all" for Brazil-wide analysis, or a specific IBGE UF code (e.g., "35" for São Paulo)
+  # TODO: Confirm exact UF variable code and category formatting from official IBGE dictionary in Stage 2
+  uf_code: "35"
+  age_min: 18
+  age_max: 64
+
+# All IBGE variable codes below MUST be verified against
+# data/raw/dicionario_PNADC_microdados_trimestre2_20260619.xls and
+# data/raw/input_PNADC_trimestre2_20260619.txt in Stage 2 before use.
+variables:
+  survey_design:
+    uf: null              # TODO: Confirm UF variable code from IBGE dictionary
+    stratum: null         # TODO: Confirm stratum variable code from IBGE dictionary
+    psu: null             # TODO: Confirm PSU (UPA) variable code from IBGE dictionary
+    weight: null          # TODO: Confirm survey weight variable code from IBGE dictionary
+    household_id: null    # TODO: Confirm household identifier variable(s) from IBGE dictionary
+
+  treatment:
+    # Completed technical secondary education course (curso técnico de nível médio)
+    vet_completed: null          # TODO: Confirm variable code for technical course completion from IBGE dictionary
+    vet_completed_codes: null    # TODO: Confirm exact category code(s) for "Yes / Completed" from IBGE dictionary
+
+  outcomes:
+    # Primary outcome: formal employment (carteira assinada / formal job) among employed
+    employed_status: null        # TODO: Confirm employment status variable code from IBGE dictionary
+    employed_codes: null         # TODO: Confirm exact category code(s) for employed from IBGE dictionary
+    formal_status: null          # TODO: Confirm formal employment / carteira assinada variable code(s) from IBGE dictionary
+    formal_codes: null           # TODO: Confirm exact category code(s) for formal job from IBGE dictionary
+
+  covariates:
+    age: null                    # TODO: Confirm age variable code from IBGE dictionary
+    sex: null                    # TODO: Confirm sex variable code from IBGE dictionary
+    race_colour: null            # TODO: Confirm race/colour variable code from IBGE dictionary
+    education_level: null        # TODO: Confirm years of schooling / education level variable code from IBGE dictionary
+    urban_rural: null            # TODO: Confirm urban/rural status variable code from IBGE dictionary
+    household_position: null     # TODO: Confirm household position variable code from IBGE dictionary
+    household_size: null         # TODO: Confirm household size variable code (or derive from household_id) from IBGE dictionary
+    household_income_total: null # TODO: Confirm total household income variable code from IBGE dictionary
+    own_labour_income: null      # TODO: Confirm own labour income variable code (used ONLY to subtract from household income to prevent post-treatment bias)
+
+  excluded_post_treatment:
+    # Explicitly listed so the pipeline verifies/documents their exclusion from propensity score covariates
+    occupation: null             # TODO: Confirm occupation variable code (excluded: post-treatment)
+    sector: null                 # TODO: Confirm economic sector variable code (excluded: post-treatment)
+    own_wage: null               # TODO: Confirm own wage variable code (excluded: post-treatment)
+
+psm:
+  caliper_sd_multiplier: 0.2
+  matching_ratio: 1
+  replace: true
+  n_boot: 1000
+  balance_smd_threshold: 0.1
+
+sensitivity:
+  alternative_calipers:
+    - 0.1
+    - 0.05
+  alternative_ratio: 3
