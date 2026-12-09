@@ -47,6 +47,14 @@ Os pressupostos de identificação — **independência condicional (ausência d
 
 O estimador principal é o **duplamente robusto (AIPW)** para o ATT (`+5,1` p.p. em ocupação, `+5,5` p.p. em emprego formal e `+3,7` p.p. em formalidade estrita CLT, sendo que este último cruza zero), resultados corroborados de perto pelo IPW com corte (`max |SMD| = 0,0650`) e pelo pareamento 1:5 com ajuste por regressão. A especificação **PSM 1:1** (`+0,0951` para `employed`, `+0,0776` para `formal`, `+0,0587` para `formal_strict`, `max |SMD| = 0,1964`) é mantida em `att_results.csv` apenas como referência, pois empates exatos no escore de propensão entre covariáveis discretas inflaram a estimativa pontual e o bootstrap não é válido para pareamento 1:1 com reposição (Abadie & Imbens, 2008).
 
+## Extensão: confiabilidade de pequenas amostras nos rankings de cursos (SAEP 2026, relatório público DN)
+
+Utilizando agregados públicos por curso de 34 cursos técnicos do SENAI-SP ([data/external/saep_2026_sp_courses.csv](data/external/saep_2026_sp_courses.csv); `n_po` entre 11 e 3.799), o script [src/07_small_sample_reliability.py](src/07_small_sample_reliability.py) ajusta um modelo Beta-Binomial Empírico de Bayes por máxima verossimilhança para a proporção de estudantes no nível *"Avançado"* da prova objetiva (`po_advanced / n_po`).
+
+- **Priori Beta estimada**: $\hat{\alpha} = 0,9012$, $\hat{\beta} = 1,1818$ (média a priori = `0,4326`, força da priori $\alpha + \beta = 2,0831$).
+- **Encolhimento (*shrinkage*) e rankings**: Cursos com poucos estudantes encolhem de forma visível em direção à média a priori (`Celulose e Papel`, `n = 11`: `0,9091` → `0,8332`, IC 95% `0,5983–0,9741`), enquanto cursos grandes permanecem praticamente inalterados (`Desenvolvimento de Sistemas`, `n = 3.799`: `0,1977` → `0,1978`, IC 95% `0,1853–0,2106`). Entre os 34 cursos, apenas dois cursos adjacentes no meio da tabela trocam de posição (`Plástico`, `n = 169`, `21 → 20`; `Eletromecânica`, `n = 873`, `20 → 21`).
+- **Conclusão**: No nível estadual por curso, o ranking é robusto porque os totais por curso são grandes frente à força da priori (`2,08`); o encolhimento Empírico de Bayes é mais relevante na desagregação por **escola × curso**. Ver [results/tables/saep_eb_shrinkage.csv](results/tables/saep_eb_shrinkage.csv) e [results/figures/saep_eb_shrinkage.png](results/figures/saep_eb_shrinkage.png).
+
 ## Limitações
 
 - **Desenho transversal**: A mensuração simultânea de covariáveis e desfechos impede o estabelecimento de ordenamento temporal estrito e de prova causal definitiva.
@@ -81,6 +89,7 @@ O autor concebeu a pergunta de pesquisa, definiu o plano de pré-análise, selec
    python src/04_descriptive.py
    python src/05_psm.py
    python src/06_sensitivity.py
+   python src/07_small_sample_reliability.py
    ```
 
 3. **Explore o notebook narrativo**:

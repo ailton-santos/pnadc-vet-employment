@@ -47,6 +47,14 @@ Key identifying assumptions—**conditional independence (unconfoundedness)** an
 
 The main estimator is the **doubly robust (AIPW)** ATT (`+5.1` pp on employment, `+5.5` pp on formal employment, and `+3.7` pp on strict CLT formality, with the `formal_strict` CI crossing zero), closely corroborated by trimmed IPW (`max |SMD| = 0.0650`) and 1:5 matching with regression adjustment. The original **PSM 1:1** specification (`+0.0951` for `employed`, `+0.0776` for `formal`, `+0.0587` for `formal_strict`, `max |SMD| = 0.1964`) is retained in `att_results.csv` strictly for reference because exact propensity-score ties across discrete covariates inflated the 1:1 point estimate and the bootstrap is not valid for fixed-ratio nearest-neighbour matching with replacement (Abadie & Imbens, 2008).
 
+## Extension: small-sample reliability of course rankings (SAEP 2026, public DN report)
+
+Using public course-level aggregates from 34 SENAI-SP technical courses ([data/external/saep_2026_sp_courses.csv](data/external/saep_2026_sp_courses.csv); `n_po` ranging from 11 to 3,799), [src/07_small_sample_reliability.py](src/07_small_sample_reliability.py) fits a Beta-Binomial Empirical Bayes model by maximum likelihood to the share of students reaching the *"Avançado"* proficiency level on the objective test (`po_advanced / n_po`).
+
+- **Fitted Beta prior**: $\hat{\alpha} = 0.9012$, $\hat{\beta} = 1.1818$ (prior mean = `0.4326`, prior strength $\alpha + \beta = 2.0831$).
+- **Shrinkage & rankings**: Small-sample courses shrink noticeably toward the prior mean (`Celulose e Papel`, `n = 11`: `0.9091` → `0.8332`, 95% credible interval `0.5983–0.9741`), whereas large courses remain virtually unchanged (`Desenvolvimento de Sistemas`, `n = 3,799`: `0.1977` → `0.1978`, 95% CrI `0.1853–0.2106`). Across all 34 courses, only two adjacent middle-ranked courses swap positions (`Plástico`, `n = 169`, `21 → 20`; `Eletromecânica`, `n = 873`, `20 → 21`).
+- **Conclusion**: At the state-wide course level, rankings are robust because most course totals are large relative to the prior strength (`2.08`); Empirical Bayes shrinkage matters most when disaggregating to smaller **school × course** cells. See [results/tables/saep_eb_shrinkage.csv](results/tables/saep_eb_shrinkage.csv) and [results/figures/saep_eb_shrinkage.png](results/figures/saep_eb_shrinkage.png).
+
 ## Limitations
 
 - **Cross-sectional design**: Simultaneous measurement of covariates and outcomes prevents establishing strict temporal ordering and definitive causal proof.
@@ -81,6 +89,7 @@ The author conceived the research question, defined the pre-analysis plan, selec
    python src/04_descriptive.py
    python src/05_psm.py
    python src/06_sensitivity.py
+   python src/07_small_sample_reliability.py
    ```
 
 3. **Explore the narrative notebook**:
