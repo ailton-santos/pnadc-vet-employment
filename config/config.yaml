@@ -11,7 +11,7 @@ paths:
   raw_dir: "data/raw"
   processed_dir: "data/processed"
   subset_parquet: "data/processed/pnadc_2025_q2_subset.parquet"
-  clean_parquet: "data/processed/pnadc_2025_q2_clean.parquet"
+  clean_parquet: "data/processed/analysis_sample.parquet"
   figures_dir: "results/figures"
   tables_dir: "results/tables"
   data_zip: "data/raw/PNADC_2025_trimestre2_20260619.zip"
@@ -36,57 +36,107 @@ reading:
   encoding: "latin-1"
 
 population_filter:
-  # Set uf_code to "all" for Brazil-wide analysis, or a specific IBGE UF code (e.g., "35" for São Paulo)
-  # TODO: Confirm exact UF variable code and category formatting from official IBGE dictionary in Stage 2
+  # São Paulo state only (IBGE UF code 35) to keep institutional/labour-market context homogeneous
   uf_code: "35"
-  age_min: 18
+  # Prime working-age adults (25-64) so formal secondary/technical schooling is typically completed
+  age_min: 25
   age_max: 64
+  # Highest education level completed: Médio completo ou equivalente (VD3004 == 5)
+  # Restricts comparison to secondary-school graduates with vs. without technical course completion
+  education_var: "VD3004"
+  education_codes:
+    - "5"
+  # Robustness specification widens education filter to include incomplete/complete higher education
+  education_robustness_codes:
+    - "5"
+    - "6"
+    - "7"
 
-# All IBGE variable codes below MUST be verified against
+# All IBGE variable codes below are verified against
 # data/raw/dicionario_PNADC_microdados_trimestre2_20260619.xls and
-# data/raw/input_PNADC_trimestre2_20260619.txt in Stage 2 before use.
+# data/raw/input_PNADC_trimestre2_20260619.txt.
 variables:
   survey_design:
-    uf: null              # TODO: Confirm UF variable code from IBGE dictionary
-    stratum: null         # TODO: Confirm stratum variable code from IBGE dictionary
-    psu: null             # TODO: Confirm PSU (UPA) variable code from IBGE dictionary
-    weight: null          # TODO: Confirm survey weight variable code from IBGE dictionary
-    household_id: null    # TODO: Confirm household identifier variable(s) from IBGE dictionary
+    uf: "UF"              # Unidade da Federação ("35" = São Paulo)
+    stratum: "Estrato"    # Sampling stratum (first 2 digits encode UF)
+    psu: "UPA"            # Primary Sampling Unit (Unidade Primária de Amostragem)
+    weight: "V1028"       # Calibrated quarterly person/household weight (6 int + 8 dec digits)
+    # Composite household identifier: UPA + V1008 (domicile selection number) + V1014 (panel)
+    household_id:
+      - "UPA"
+      - "V1008"
+      - "V1014"
 
   treatment:
-    # Completed technical secondary education course (curso técnico de nível médio)
-    vet_completed: null          # TODO: Confirm variable code for technical course completion from IBGE dictionary
-    vet_completed_codes: null    # TODO: Confirm exact category code(s) for "Yes / Completed" from IBGE dictionary
+    # Confirmed "A" series for 2025 Q2. Legacy V3019, V3021, and V3023 are 100% blank (<NA>)
+    # in PNAD Contínua 2025 Q2 and were removed after the Stage 2 population check.
+    currently_attending: "V3019A"   # Currently attending technical course (1) or magistério (2), else 3
+    previous_attendance: "V3021A"   # Previously attended technical course (1), magistério (2), or neither (3)
+    completion: "V3023A"            # Completed the previously attended technical/magistério course (1=Yes, 2=No)
+    # Treated = V3021A == 1 and V3023A == 1 (and not currently attending).
+    # Control = V3021A == 3 (never attended technical/magistério; and not currently attending).
+    # Excluded = currently attending (V3019A in {1, 2}), attended-not-completed (V3023A == 2), or magistério (code 2).
+    currently_attending_exclude_codes:
+      - "1"
+      - "2"
+    vet_attended_codes:
+      - "1"
+    vet_completed_codes:
+      - "1"
+    control_never_attended_codes:
+      - "3"
 
   outcomes:
-    # Primary outcome: formal employment (carteira assinada / formal job) among employed
-    employed_status: null        # TODO: Confirm employment status variable code from IBGE dictionary
-    employed_codes: null         # TODO: Confirm exact category code(s) for employed from IBGE dictionary
-    formal_status: null          # TODO: Confirm formal employment / carteira assinada variable code(s) from IBGE dictionary
-    formal_codes: null           # TODO: Confirm exact category code(s) for formal job from IBGE dictionary
+    # Employed indicator: VD4002 == 1 (1 = occupied), else 0 (includes unemployed & out of labour force)
+    employed_status: "VD4002"
+    employed_codes:
+      - "1"
+    # Formal employment indicator: VD4009 in {1, 3, 5, 7}, else 0 for EVERYONE in the sample.
+    # Do NOT condition on employment (VD4002 == 1): conditioning on a post-treatment labour-force
+    # outcome induces selection/collider bias in the estimated effect on formality.
+    # Codes: 1=private w/ carteira, 3=domestic w/ carteira, 5=public w/ carteira, 7=military/estatutário
+    formal_status: "VD4009"
+    formal_codes:
+      - "1"
+      - "3"
+      - "5"
+      - "7"
+    # Robustness check excluding military/estatutário (code 7), keeping CLT/carteira-assinada jobs only
+    formal_strict_codes:
+      - "1"
+      - "3"
+      - "5"
+    # Kept for sample/labour-force diagnostics (1=in labour force, 2=out of labour force)
+    labour_force_check: "VD4001"
 
   covariates:
-    age: null                    # TODO: Confirm age variable code from IBGE dictionary
-    sex: null                    # TODO: Confirm sex variable code from IBGE dictionary
-    race_colour: null            # TODO: Confirm race/colour variable code from IBGE dictionary
-    education_level: null        # TODO: Confirm years of schooling / education level variable code from IBGE dictionary
-    urban_rural: null            # TODO: Confirm urban/rural status variable code from IBGE dictionary
-    household_position: null     # TODO: Confirm household position variable code from IBGE dictionary
-    household_size: null         # TODO: Confirm household size variable code (or derive from household_id) from IBGE dictionary
-    household_income_total: null # TODO: Confirm total household income variable code from IBGE dictionary
-    own_labour_income: null      # TODO: Confirm own labour income variable code (used ONLY to subtract from household income to prevent post-treatment bias)
+    # Pre-treatment / demographic covariates for propensity score estimation.
+    # Note: age squared (V2009^2) is derived from V2009 in Stage 3.
+    # Income variables are intentionally NOT included in the propensity score because own and
+    # household earnings observed in Q2 are post-treatment outcomes relative to secondary schooling.
+    age: "V2009"                    # Age in years (V2009; age^2 derived in Stage 3)
+    sex: "V2007"                    # Sex (1=Homem, 2=Mulher)
+    race_colour: "V2010"            # Self-reported race/colour (1=Branca, 2=Preta, 3=Amarela, 4=Parda, 5=Indígena, 9=Ignorado)
+    urban_rural: "V1022"            # Domicile situation (1=Urbana, 2=Rural)
+    area_type: "V1023"              # Area type (1=Capital, 2=Resto RM, 3=Resto RIDE, 4=Resto UF)
+    household_position: "VD2002"    # Position in household (1=Responsável, 2=Cônjuge, etc.)
+    household_size: "VD2003"        # Number of household members (excluding domestic workers/pensioners)
+    education_level: "VD3004"       # Highest education attained (used for VD3004==5 filter / 5-7 robustness)
+    years_of_schooling_check: "VD3005" # Standardized years of schooling (kept for Stage 2/3 checks only)
 
   excluded_post_treatment:
-    # Explicitly listed so the pipeline verifies/documents their exclusion from propensity score covariates
-    occupation: null             # TODO: Confirm occupation variable code (excluded: post-treatment)
-    sector: null                 # TODO: Confirm economic sector variable code (excluded: post-treatment)
-    own_wage: null               # TODO: Confirm own wage variable code (excluded: post-treatment)
+    # Explicitly excluded from subset/PS covariates because realized in post-schooling labour market
+    sector: "VD4010"                # Economic activity group of main job (post-treatment mediator)
+    occupation: "VD4011"            # Occupational group of main job (post-treatment mediator)
+    own_habitual_income: "VD4019"   # Habitual monthly labour income from all jobs (post-treatment)
+    own_effective_income: "VD4020"  # Effective monthly labour income from all jobs (post-treatment)
 
 psm:
   caliper_sd_multiplier: 0.2
   matching_ratio: 1
   replace: true
-  n_boot: 1000
+  # Cluster bootstrap (resampling UPAs) replicates for 95% CI
+  n_boot: 500
   balance_smd_threshold: 0.1
 
 sensitivity:
