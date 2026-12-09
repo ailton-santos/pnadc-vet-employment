@@ -34,7 +34,18 @@ Os pressupostos de identificação — **independência condicional (ausência d
 
 ## Resultados
 
-TBD — preenchido após a execução da análise.
+- **Amostra analítica**: **7.257** adultos em idade ativa (**568** tratados, **6.689** controles) em São Paulo (`UF == 35`), com idades entre 25 e 64 anos e ensino médio completo (`VD3004 == 5`), excluindo quem frequenta atualmente curso técnico ou normal, quem frequentou sem concluir e concluintes de magistério.
+- **Balanceamento das covariáveis**: O `max |SMD|` ponderado pelos pesos amostrais nas 13 covariáveis de base foi de **0,2566** antes do ajuste (`area_rest_uf`) para **0,0650** após o IPW com corte (`area_rest_rm`), mantendo todas as covariáveis abaixo do limite de `0,10`. Ver [results/figures/love_plot.png](results/figures/love_plot.png).
+
+| Desfecho | Dif. Ingênua | Duplamente Robusto (AIPW) ATT (IC 95%) | IPW ATT (IC 95%) | PSM 1:5 + RA ATT (IC 95%) |
+|---|---:|---:|---:|---:|
+| `employed` | +0,0646 | +0,0507 (+0,0147, +0,0860) | +0,0504 (+0,0147, +0,0838) | +0,0449 (+0,0012, +0,0946) |
+| `formal` | +0,0685 | +0,0546 (+0,0042, +0,1015) | +0,0541 (+0,0023, +0,1024) | +0,0450 (−0,0059, +0,1170) |
+| `formal_strict` | +0,0477 | +0,0372 (−0,0164, +0,0838) | +0,0370 (−0,0166, +0,0832) | +0,0269 (−0,0196, +0,0992) |
+
+*Nota: Intervalos de confiança de 95% obtidos por bootstrap em conglomerados de UPA (500 réplicas, `seed = 42`), reestimando o escore de propensão em cada réplica. Todos os números vêm de [results/tables/att_results.csv](results/tables/att_results.csv) e [results/tables/balance.csv](results/tables/balance.csv).*
+
+O estimador principal é o **duplamente robusto (AIPW)** para o ATT (`+5,1` p.p. em ocupação, `+5,5` p.p. em emprego formal e `+3,7` p.p. em formalidade estrita CLT, sendo que este último cruza zero), resultados corroborados de perto pelo IPW com corte (`max |SMD| = 0,0650`) e pelo pareamento 1:5 com ajuste por regressão. A especificação **PSM 1:1** (`+0,0951` para `employed`, `+0,0776` para `formal`, `+0,0587` para `formal_strict`, `max |SMD| = 0,1964`) é mantida em `att_results.csv` apenas como referência, pois empates exatos no escore de propensão entre covariáveis discretas inflaram a estimativa pontual e o bootstrap não é válido para pareamento 1:1 com reposição (Abadie & Imbens, 2008).
 
 ## Limitações
 
@@ -50,7 +61,7 @@ O autor concebeu a pergunta de pesquisa, definiu o plano de pré-análise, selec
 
 ## Como Reproduzir
 
-1. **Crie o ambiente** (Python 3.11):
+1. **Crie o ambiente** (Python 3.12):
    ```bash
    conda env create -f environment.yml
    conda activate pnadc-vet-employment

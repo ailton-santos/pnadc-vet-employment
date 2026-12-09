@@ -3,7 +3,7 @@ channels:
   - conda-forge
   - defaults
 dependencies:
-  - python=3.11.11
+  - python=3.12
   - pip=24.3.1
   - pandas=2.2.3
   - numpy=1.26.4
@@ -11,6 +11,7 @@ dependencies:
   - pyyaml=6.0.2
   - scikit-learn=1.5.2
   - statsmodels=0.14.4
+  - scipy=1.14.1
   - matplotlib=3.9.2
   - requests=2.32.3
   - openpyxl=3.1.5

@@ -34,7 +34,18 @@ Key identifying assumptions—**conditional independence (unconfoundedness)** an
 
 ## Results
 
-TBD — filled after running the analysis.
+- **Analytical sample**: **7,257** working-age adults (**568** treated, **6,689** control) in São Paulo (`UF == 35`), ages 25–64, with completed secondary education (`VD3004 == 5`), excluding respondents currently attending technical/normal courses, those who attended without completing, and *magistério* graduates.
+- **Covariate balance**: Survey-weighted `max |SMD|` across the 13 baseline covariates was **0.2566** before adjustment (`area_rest_uf`) and **0.0650** after trimmed IPW (`area_rest_rm`), bringing every covariate below the `0.10` threshold. See [results/figures/love_plot.png](results/figures/love_plot.png).
+
+| Outcome | Naive Diff | Doubly Robust (AIPW) ATT (95% CI) | IPW ATT (95% CI) | PSM 1:5 + RA ATT (95% CI) |
+|---|---:|---:|---:|---:|
+| `employed` | +0.0646 | +0.0507 (+0.0147, +0.0860) | +0.0504 (+0.0147, +0.0838) | +0.0449 (+0.0012, +0.0946) |
+| `formal` | +0.0685 | +0.0546 (+0.0042, +0.1015) | +0.0541 (+0.0023, +0.1024) | +0.0450 (−0.0059, +0.1170) |
+| `formal_strict` | +0.0477 | +0.0372 (−0.0164, +0.0838) | +0.0370 (−0.0166, +0.0832) | +0.0269 (−0.0196, +0.0992) |
+
+*Note: 95% confidence intervals come from 500 UPA-cluster bootstrap replicates (`seed = 42`), re-estimating the propensity score in each replicate. All estimates come from [results/tables/att_results.csv](results/tables/att_results.csv) and [results/tables/balance.csv](results/tables/balance.csv).*
+
+The main estimator is the **doubly robust (AIPW)** ATT (`+5.1` pp on employment, `+5.5` pp on formal employment, and `+3.7` pp on strict CLT formality, with the `formal_strict` CI crossing zero), closely corroborated by trimmed IPW (`max |SMD| = 0.0650`) and 1:5 matching with regression adjustment. The original **PSM 1:1** specification (`+0.0951` for `employed`, `+0.0776` for `formal`, `+0.0587` for `formal_strict`, `max |SMD| = 0.1964`) is retained in `att_results.csv` strictly for reference because exact propensity-score ties across discrete covariates inflated the 1:1 point estimate and the bootstrap is not valid for fixed-ratio nearest-neighbour matching with replacement (Abadie & Imbens, 2008).
 
 ## Limitations
 
@@ -50,7 +61,7 @@ The author conceived the research question, defined the pre-analysis plan, selec
 
 ## How to Reproduce
 
-1. **Create the environment** (Python 3.11):
+1. **Create the environment** (Python 3.12):
    ```bash
    conda env create -f environment.yml
    conda activate pnadc-vet-employment
